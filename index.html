@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 起名平台</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1f232c;
+    --line: #2a2f3a;
+    --text: #e8eaf0;
+    --muted: #9aa3b2;
+    --accent: #7c9cff;
+    --accent-2: #4f7cff;
+    --ok: #4ec9a5;
+    --warn: #e6b455;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #1b2440 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 20px 80px; }
+  header h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: 1px; }
+  header p { margin: 0 0 28px; color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 96px; resize: vertical;
+    background: #10131a; color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; font-size: 14px; line-height: 1.6; outline: none;
+  }
+  textarea:focus { border-color: var(--accent-2); }
+  .row { display: flex; gap: 12px; margin-top: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .row .field { flex: 1 1 180px; }
+  select {
+    width: 100%; background: #10131a; color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 11px 12px; font-size: 14px; outline: none;
+  }
+  button {
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: #fff; border: 0; border-radius: 10px;
+    padding: 12px 22px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: opacity .2s;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip {
+    border: 1px solid var(--line); color: var(--muted);
+    background: #141821; border-radius: 999px;
+    padding: 6px 12px; font-size: 12px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent-2); }
+  .status { font-size: 13px; color: var(--muted); margin: 16px 0 10px; display: flex; gap: 8px; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.err { background: #ff6b6b; box-shadow: 0 0 8px #ff6b6b; }
+  #output {
+    white-space: pre-wrap; word-break: break-word;
+    font-size: 14px; line-height: 1.85; min-height: 320px;
+    background: #10131a; border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px; color: #dfe3ec;
+  }
+  #output .placeholder { color: #5c6675; }
+  #output h4 {
+    margin: 20px 0 10px; font-size: 15px; color: #b9c9ff;
+    padding-left: 10px; border-left: 3px solid var(--accent-2); font-weight: 600;
+  }
+  #output h4:first-child { margin-top: 0; }
+  #output p { margin: 0 0 10px; }
+  #output ul { margin: 0 0 12px; padding-left: 4px; list-style: none; }
+  #output li { margin: 4px 0; padding-left: 12px; position: relative; }
+  #output li::before { content: "·"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  #output blockquote {
+    margin: 16px 0 0; padding: 8px 12px; border-left: 2px solid var(--line);
+    color: var(--muted); font-size: 12.5px;
+  }
+  #output strong { color: #fff; }
+  .hist li { cursor: pointer; transition: opacity .2s; }
+  .hist li:hover { opacity: .75; }
+  .cursor::after {
+    content: "▍"; color: var(--accent); animation: blink 1s steps(2, start) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .hist { list-style: none; margin: 0; padding: 0; }
+  .hist li { border-bottom: 1px dashed var(--line); padding: 10px 0; font-size: 13px; }
+  .hist li:last-child { border-bottom: 0; }
+  .hist .req { color: var(--text); margin-bottom: 4px; }
+  .hist .meta { color: var(--muted); font-size: 12px; }
+  .tag {
+    display: inline-block; font-size: 11px; padding: 2px 8px;
+    border-radius: 999px; background: #22304d; color: #a9c1ff; margin-right: 6px;
+  }
+  .warn { color: var(--warn); font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+  .sect-title { font-size: 14px; color: var(--muted); margin: 0 0 14px; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 起名平台</h1>
+    <p>输入起名需求，AI 流式生成 3 组名字与寓意；支持切换 4 家大模型，历史方案自动存档。</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <label for="req">起名需求</label>
+      <textarea id="req" placeholder="例如：男孩、国风、简约、两字名，希望寓意坚韧有书卷气"></textarea>
+
+      <div class="chips">
+        <span class="chip" data-fill="男孩、国风、简约、两字名">男孩·国风·简约</span>
+        <span class="chip" data-fill="女孩、诗意、出自诗经，两字名，温柔清雅">女孩·诗经·清雅</span>
+        <span class="chip" data-fill="中性、现代简约、三字名，带姓氏“李”，寓意开阔大气">中性·三字·带姓氏</span>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="model">模型</label>
+          <select id="model">
+            <option value="doubao">豆包（火山方舟）</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="qwen">通义千问（DashScope）</option>
+            <option value="kimi">Kimi（月之暗面）</option>
+          </select>
+        </div>
+        <button id="go">生成名字</button>
+      </div>
+
+      <div class="status">
+        <span class="dot" id="dot"></span>
+        <span id="statusText">等待输入</span>
+      </div>
+      <div id="output"><span class="placeholder">生成结果会在这里逐字出现…</span></div>
+      <div class="warn" id="warn"></div>
+    </section>
+
+    <aside class="card">
+      <p class="sect-title">最近生成记录</p>
+      <ul class="hist" id="hist"><li class="meta">加载中…</li></ul>
+    </aside>
+  </div>
+</div>
+
+<script>
+const reqEl = document.getElementById('req');
+const modelEl = document.getElementById('model');
+const goEl = document.getElementById('go');
+const outEl = document.getElementById('output');
+const dotEl = document.getElementById('dot');
+const statusEl = document.getElementById('statusText');
+const warnEl = document.getElementById('warn');
+const histEl = document.getElementById('hist');
+
+document.querySelectorAll('.chip').forEach(el => {
+  el.addEventListener('click', () => { reqEl.value = el.dataset.fill; reqEl.focus(); });
+});
+
+function setStatus(text, state) {
+  statusEl.textContent = text;
+  dotEl.className = 'dot' + (state ? ' ' + state : '');
+}
+
+// 轻量 Markdown 渲染：只处理 ### 标题、- 列表、> 引用、**加粗**，够用且不用引依赖
+function renderMarkdown(text) {
+  const lines = text.split('\n');
+  const out = [];
+  let inList = false;
+  const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+
+  for (const line of lines) {
+    const t = line.trimEnd();
+    if (/^###\s+/.test(t)) {
+      closeList();
+      out.push(`<h4>${inline(t.replace(/^###\s+/, ''))}</h4>`);
+    } else if (/^[-*]\s+/.test(t)) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push(`<li>${inline(t.replace(/^[-*]\s+/, ''))}</li>`);
+    } else if (/^>\s?/.test(t)) {
+      closeList();
+      out.push(`<blockquote>${inline(t.replace(/^>\s?/, ''))}</blockquote>`);
+    } else if (!t) {
+      closeList();
+    } else {
+      closeList();
+      out.push(`<p>${inline(t)}</p>`);
+    }
+  }
+  closeList();
+  return out.join('');
+}
+
+function inline(str) {
+  return escapeHtml(str).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+async function generate() {
+  const requirement = reqEl.value.trim();
+  if (!requirement) { setStatus('请先填写起名需求', 'err'); return; }
+
+  goEl.disabled = true;
+  warnEl.textContent = '';
+  outEl.textContent = '';
+  outEl.classList.add('cursor');
+  setStatus('正在连接模型…', 'live');
+
+  let raw = '';
+
+  try {
+    const resp = await fetch('/api/name', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requirement, model: modelEl.value })
+    });
+
+    if (!resp.ok || !(resp.headers.get('content-type') || '').includes('text/event-stream')) {
+      const err = await resp.json().catch(() => ({ error: '请求失败' }));
+      throw new Error(err.error || '请求失败');
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let first = true;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() || '';
+
+      for (const part of parts) {
+        const evLine = part.split('\n').find(l => l.startsWith('event:'));
+        const dataLine = part.split('\n').find(l => l.startsWith('data:'));
+        if (!evLine || !dataLine) continue;
+        const event = evLine.slice(6).trim();
+        const data = JSON.parse(dataLine.slice(5).trim());
+
+        if (event === 'meta') {
+          setStatus(`${data.modelLabel} · ${data.modelName} 正在生成…`, 'live');
+        } else if (event === 'delta') {
+          if (first) { outEl.innerHTML = ''; first = false; }
+          raw += data.text;
+          outEl.innerHTML = renderMarkdown(raw);
+        } else if (event === 'warn') {
+          warnEl.textContent = data.message;
+        } else if (event === 'error') {
+          setStatus('生成失败', 'err');
+          warnEl.textContent = data.message;
+        } else if (event === 'done') {
+          setStatus(data.saved ? '生成完成，已存入数据库' : '生成完成（未写入数据库）', data.saved ? 'live' : '');
+        }
+      }
+    }
+  } catch (err) {
+    setStatus('生成失败', 'err');
+    warnEl.textContent = err.message;
+  } finally {
+    outEl.classList.remove('cursor');
+    goEl.disabled = false;
+    loadHistory();
+  }
+}
+
+async function loadHistory() {
+  try {
+    const resp = await fetch('/api/history');
+    const data = await resp.json();
+    if (!data.items || !data.items.length) {
+      histEl.innerHTML = '<li class="meta">暂无记录</li>';
+      return;
+    }
+    histEl.innerHTML = data.items.map((item, i) => `
+      <li data-i="${i}" title="点击查看该方案">
+        <div class="req">${escapeHtml(item.user_requirement)}</div>
+        <div class="meta">
+          <span class="tag">${escapeHtml(item.model_name)}</span>
+          ${new Date(item.created_at).toLocaleString('zh-CN')}
+        </div>
+      </li>`).join('');
+
+    histEl.querySelectorAll('li[data-i]').forEach(li => {
+      li.addEventListener('click', () => {
+        const item = data.items[Number(li.dataset.i)];
+        if (!item) return;
+        reqEl.value = item.user_requirement;
+        outEl.innerHTML = renderMarkdown(item.name_result || '（该记录没有保存方案正文）');
+        setStatus(`查看历史记录 · ${item.model_name}`, '');
+        warnEl.textContent = '';
+      });
+    });
+  } catch {
+    histEl.innerHTML = '<li class="meta">历史记录加载失败</li>';
+  }
+}
+
+function escapeHtml(str = '') {
+  return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+goEl.addEventListener('click', generate);
+reqEl.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') generate();
+});
+loadHistory();
+</script>
+</body>
+</html>
