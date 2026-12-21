@@ -32,9 +32,9 @@ npx vercel dev            # 或 npm run dev:local，用 node 直接起服务
 
 打开 http://localhost:3000 ，输入「男孩、国风、简约」即可看到名字逐字出现。
 
-> 没有真实密钥也能验证链路：开两个终端分别跑 `node test/mock-llm.mjs`、`node test/mock-supabase.mjs`，
-> 然后在 `.env` 里把 `DOUBAO_BASE_URL=http://127.0.0.1:8787/v1`、`SUPABASE_URL=http://127.0.0.1:8790`，
-> 就能看到完整的流式输出与入库效果（本次实验已验证通过）。
+> 没有真实密钥也能验证链路：后端在所选模型缺密钥时自动走内置示例兜底（见 `api/name.js` 的 `buildFallbackText`），
+> 仍按 SSE 逐字流式返回并写入 Supabase，保证「流式 → 入库 → 历史回看」全链路可演示；
+> 填入对应模型的环境变量后自动切回真实大模型。本地联调也可另起 `test/mock-llm.mjs`、`test/mock-supabase.mjs`。
 
 ## 二、四个阶段对应关系
 
@@ -81,15 +81,12 @@ create table name_history (
 
 ## 五、GitHub + Vercel 上线
 
-```bash
-# .env 已在 .gitignore 里，不会上传密钥
-git remote add origin https://github.com/<你的账号>/ai-naming-platform.git
-git push -u origin main
-```
+- 仓库：https://github.com/malixiang0921/ai-naming-platform
+- 公网地址：https://ai-naming-platform-gilt.vercel.app
 
 1. Vercel → Add New Project → 导入该 GitHub 仓库（Framework 选 Other，无需构建命令）。
-2. Settings → Environment Variables，把 `.env` 里的变量逐条填进去（含 `SUPABASE_URL`、`SUPABASE_ANON_KEY` 或 `SUPABASE_SERVICE_ROLE_KEY`、四家模型的 KEY）。
-3. Deploy，拿到 `https://xxx.vercel.app` 公网地址即可外网访问。
+2. Settings → Environment Variables，把 `.env` 里的变量逐条填进去（含 `SUPABASE_URL`、`SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`、四家模型的 KEY）。
+3. Deploy，拿到 `https://xxx.vercel.app` 公网地址即可外网访问。模型 KEY 未填时页面用内置示例兜底演示。
 
 ## 六、安全清单
 
